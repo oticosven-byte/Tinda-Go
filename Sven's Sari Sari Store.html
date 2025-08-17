@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sven's Sari-Sari Store</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      padding: 10px;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+      font-size: 22px;
+    }
+    .container {
+      max-width: 500px;
+      margin: auto;
+    }
+    .items, .cart, .summary {
+      background: #fff;
+      padding: 15px;
+      margin: 10px 0;
+      border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+    input, button {
+      padding: 10px;
+      margin: 5px 0;
+      border-radius: 5px;
+      border: 1px solid #ccc;
+      font-size: 16px;
+    }
+    button {
+      background: #28a745;
+      color: white;
+      border: none;
+      cursor: pointer;
+      width: 100%;
+    }
+    button:hover {
+      background: #218838;
+    }
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin: 5px 0;
+    }
+    .item-row input {
+      width: 60px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 8px;
+      text-align: center;
+    }
+    .remove-btn {
+      background: red;
+      color: white;
+      padding: 5px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .remove-btn:hover {
+      background: darkred;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🛒 Sven's Sari-Sari Store</h1>
+
+    <!-- Search Bar -->
+    <div class="items">
+      <h2>Available Items</h2>
+      <input type="text" id="search" placeholder="Search items..." onkeyup="renderItems()">
+      <ul id="item-list"></ul>
+    </div>
+
+    <!-- Add New Item -->
+    <div class="items">
+      <h2>Add New Item</h2>
+      <input type="text" id="new-name" placeholder="Item name">
+      <input type="number" id="new-price" placeholder="Price">
+      <button onclick="addNewItem()">➕ Add Item</button>
+    </div>
+
+    <!-- Cart Section -->
+    <div class="cart">
+      <h2>Your Cart</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Qty</th>
+            <th>Price</th>
+            <th>Subtotal</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="cart-list"></tbody>
+      </table>
+      <p><strong>Total: ₱<span id="total">0</span></strong></p>
+    </div>
+
+    <!-- Payment -->
+    <div class="summary">
+      <h2>Payment</h2>
+      <input type="number" id="money" placeholder="Enter money">
+      <button onclick="checkout()">💵 Pay</button>
+      <p id="payment-result"></p>
+    </div>
+  </div>
+
+  <script>
+    let items = {
+      "Coke": 20,
+      "Piattos": 12,
+      "Lucky Me": 15,
+      "Sprite": 20,
+      "Royal": 20,
+      "Nova": 15,
+      "SkyFlakes": 8
+    };
+
+    let cart = [];
+
+    function renderItems() {
+      const search = document.getElementById("search").value.toLowerCase();
+      const itemList = document.getElementById("item-list");
+      itemList.innerHTML = "";
+
+      Object.entries(items).forEach(([name, price]) => {
+        if (name.toLowerCase().includes(search)) {
+          const li = document.createElement("li");
+          li.className = "item-row";
+          li.innerHTML = `
+            ${name} - ₱${price}
+            <input type="number" min="1" value="1" id="qty-${name}">
+            <button onclick="addToCart('${name}', ${price})">Add</button>
+          `;
+          itemList.appendChild(li);
+        }
+      });
+    }
+
+    function addToCart(name, price) {
+      const qty = parseInt(document.getElementById(`qty-${name}`).value);
+      if (qty <= 0) return;
+
+      const existing = cart.find(item => item.name === name);
+      if (existing) {
+        existing.qty += qty;
+      } else {
+        cart.push({ name, price, qty });
+      }
+      renderCart();
+    }
+
+    function renderCart() {
+      const cartList = document.getElementById("cart-list");
+      cartList.innerHTML = "";
+      let total = 0;
+
+      cart.forEach((item, index) => {
+        const subtotal = item.price * item.qty;
+        total += subtotal;
+
+        const row = document.createElement("tr");
+        row.innerHTML = `
+          <td>${item.name}</td>
+          <td>${item.qty}</td>
+          <td>₱${item.price}</td>
+          <td>₱${subtotal}</td>
+          <td><button class="remove-btn" onclick="removeItem(${index})">❌</button></td>
+        `;
+        cartList.appendChild(row);
+      });
+
+      document.getElementById("total").textContent = total;
+    }
+
+    function removeItem(index) {
+      cart.splice(index, 1);
+      renderCart();
+    }
+
+    function addNewItem() {
+      const name = document.getElementById("new-name").value.trim();
+      const price = parseInt(document.getElementById("new-price").value);
+
+      if (!name || isNaN(price) || price <= 0) {
+        alert("⚠️ Enter valid name and price!");
+        return;
+      }
+
+      items[name] = price;
+      document.getElementById("new-name").value = "";
+      document.getElementById("new-price").value = "";
+      renderItems();
+    }
+
+    function checkout() {
+      const total = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const money = parseInt(document.getElementById("money").value);
+      const result = document.getElementById("payment-result");
+
+      if (cart.length === 0) {
+        result.textContent = "🛒 Your cart is empty.";
+        result.style.color = "red";
+        return;
+      }
+
+      if (isNaN(money)) {
+        result.textContent = "❌ Please enter a valid number.";
+        result.style.color = "red";
+      } else if (money < total) {
+        result.textContent = "❌ Not enough money.";
+        result.style.color = "red";
+      } else {
+        const change = money - total;
+        result.innerHTML = `
+          ✅ Transaction complete! <br>
+          Paid: ₱${money} <br>
+          Total: ₱${total} <br>
+          Change: ₱${change}
+        `;
+        result.style.color = "green";
+      }
+    }
+
+    // Initialize
+    renderItems();
+  </script>
+</body>
+</html>
